@@ -16,6 +16,41 @@ OpenDrift is a software for modeling the trajectories and fate of objects or sub
 
 [Documentation and installation instructions can be found here](https://opendrift.github.io/install.html).
 
+Building and running tests
+==========================
+
+**With conda** (same as CI, needs [Miniforge](https://conda-forge.org/miniforge/)):
+
+```bash
+mamba env create -f environment.yml
+conda activate opendrift
+pip install --no-deps -e .
+```
+
+**Without conda** (use a Python with `tkinter`, like the python.org installer):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --prefer-binary -e . "pytest<8" pytest-cov pytest-benchmark pytest-mpl \
+    dask cfgrib pygrib cf_xarray pyTMD python-dotenv bottleneck isodate imageio-ffmpeg \
+    "trajan @ git+https://github.com/OpenDrift/trajan.git" \
+    "adios_db @ git+https://github.com/NOAA-ORR-ERD/adios_oil_database.git@v1.2.5#subdirectory=adios_db"
+ln -s "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" .venv/bin/ffmpeg
+export SSL_CERT_FILE="$(python -m certifi)"
+```
+
+`adios_db` 1.2.5 is installed from git because newer versions change some oil test results.
+
+**Run the tests** from the repository root:
+
+```bash
+pytest              # main test suite
+pytest --run-slow   # also runs slow tests, like CI
+```
+
+Some tests are skipped if optional libraries or online data are not available.
+
 Development
 ===========
 
