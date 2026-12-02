@@ -2266,15 +2266,15 @@ class OpenDriftSimulation(PhysicsMethods, Timeable, Configurable):
                 logger.debug('===================================' * 2)
 
                 # Display element locations to terminal
-                for n in ['lat', 'lon', 'z']:
-                    d = getattr(self.elements, n)
-                    dmin = d.min();
-                    dmax = d.max()
-                    n = n.replace('lat', 'latitude').replace('lon', 'longitude')
-                    if dmin == dmax:
-                        logger.debug(f'\t\t{n} = {dmin}')
+                for coord_name in ['lat', 'lon', 'z']:
+                    coord_values = getattr(self.elements, coord_name)
+                    min_value = coord_values.min();
+                    max_value = coord_values.max()
+                    coord_name = coord_name.replace('lat', 'latitude').replace('lon', 'longitude')
+                    if min_value == max_value:
+                        logger.debug(f'\t\t{coord_name} = {min_value}')
                     else:
-                        logger.debug(f'\t\t{dmin} <- {n} -> {dmax}')
+                        logger.debug(f'\t\t{min_value} <- {coord_name} -> {max_value}')
                 logger.debug('---------------------------------')
 
                 ###############################################
