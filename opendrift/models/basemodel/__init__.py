@@ -1839,6 +1839,32 @@ class OpenDriftSimulation(PhysicsMethods, Timeable, Configurable):
             #if self.num_elements_active() == 0:
             #    raise ValueError('No more active elements.')  # End simulation
 
+    def _get_simulation_extent(self):
+        """Return [lonmin, latmin, lonmax, latmax] the elements can reach during the run."""
+        # Max distance (m) an element can drift during the simulation
+        max_distance = \
+                self.get_config('drift:max_speed')*self.expected_steps_calculation * \
+            np.abs(self.time_step.total_seconds())
+        deltalat = max_distance / 111000.  # Metres to degrees latitude
+        deltalon = deltalat / np.cos(
+            np.radians(np.mean(self.elements_scheduled.lat)))  # Degrees longitude at mean latitude
+        # TODO: extent should ideally be a general polygon, not only lon/lat-min/max
+        # TODO: Should also take into account eventual lifetime of elements
+        # Seeded area plus margin, limited to valid lon/lat
+        simulation_extent = np.array([
+            np.maximum(-360,
+                       self.elements_scheduled.lon.min() - deltalon),
+            np.maximum(-89,
+                       self.elements_scheduled.lat.min() - deltalat),
+            np.minimum(360,
+                       self.elements_scheduled.lon.max() + deltalon),
+            np.minimum(89,
+                       self.elements_scheduled.lat.max() + deltalat)
+        ])
+        if simulation_extent[2] == 360 and simulation_extent[0] < 0:
+            simulation_extent[0] = 0  # Use 0 to 360 longitudes if extent reaches 360
+        return simulation_extent
+
     @require_mode(mode=Mode.Run, post_next_mode=True)
     def run(self,
             time_step=None,
@@ -2033,26 +2059,7 @@ class OpenDriftSimulation(PhysicsMethods, Timeable, Configurable):
         ##############################################################
         # Prepare readers for the requested simulation domain/time
         ##############################################################
-        max_distance = \
-                self.get_config('drift:max_speed')*self.expected_steps_calculation * \
-            np.abs(self.time_step.total_seconds())
-        deltalat = max_distance / 111000.
-        deltalon = deltalat / np.cos(
-            np.radians(np.mean(self.elements_scheduled.lat)))
-        # TODO: extent should ideally be a general polygon, not only lon/lat-min/max
-        # TODO: Should also take into account eventual lifetime of elements
-        simulation_extent = np.array([
-            np.maximum(-360,
-                       self.elements_scheduled.lon.min() - deltalon),
-            np.maximum(-89,
-                       self.elements_scheduled.lat.min() - deltalat),
-            np.minimum(360,
-                       self.elements_scheduled.lon.max() + deltalon),
-            np.minimum(89,
-                       self.elements_scheduled.lat.max() + deltalat)
-        ])
-        if simulation_extent[2] == 360 and simulation_extent[0] < 0:
-            simulation_extent[0] = 0
+        simulation_extent = self._get_simulation_extent()
 
         logger.debug(
             'Finalizing environment and preparing readers for simulation coverage (%s) and time (%s to %s)'
