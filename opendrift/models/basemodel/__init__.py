@@ -4769,11 +4769,11 @@ class OpenDriftSimulation(PhysicsMethods, Timeable, Configurable):
             self.elements.lat = np.atleast_1d(self.elements.lat)
 
         # Check that new positions are valid
-        if (self.elements.lon.min()
-                < -180) or (self.elements.lon.min()
-                            > 360) or (self.elements.lat.min()
-                                       < -90) or (self.elements.lat.max()
-                                                  > 90):
+        lon_out_of_range = (self.elements.lon.min() < -180) or \
+            (self.elements.lon.min() > 360)
+        lat_out_of_range = (self.elements.lat.min() < -90) or \
+            (self.elements.lat.max() > 90)
+        if lon_out_of_range or lat_out_of_range:
             logger.info('Invalid new coordinates:')
             logger.info(self.elements)
             sys.exit('Quitting')
