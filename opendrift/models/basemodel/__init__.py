@@ -1839,6 +1839,11 @@ class OpenDriftSimulation(PhysicsMethods, Timeable, Configurable):
             #if self.num_elements_active() == 0:
             #    raise ValueError('No more active elements.')  # End simulation
 
+    @staticmethod
+    def _more_than_one_given(*args):
+        """Return True if more than one of the arguments is not None."""
+        return sum(arg is not None for arg in args) > 1
+
     def _get_simulation_extent(self):
         """Return [lonmin, latmin, lonmax, latmax] the elements can reach during the run."""
         # Max distance (m) an element can drift during the simulation
@@ -2011,9 +2016,7 @@ class OpenDriftSimulation(PhysicsMethods, Timeable, Configurable):
             logger.info(
                 'Backwards simulation, starting from last seeded element')
             self.start_time = self.elements_scheduled_time.max()
-        if (duration is not None and end_time is not None) or \
-            (duration is not None and steps is not None) or \
-                (steps is not None and end_time is not None):
+        if self._more_than_one_given(duration, end_time, steps):
             raise ValueError('Only one of "steps", "duration" and "end_time" '
                              'may be provided simultaneously')
         if duration is None and end_time is None:
